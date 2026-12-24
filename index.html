@@ -353,6 +353,79 @@ window.__team={
 };
 window.__signOut=function(){return auth.signOut().then(function(){location.reload();});};
 
+
+var PH=(function(){
+  var T={},F={},O={},K='bdk.ph',started=false,cbk=null;
+  try{T=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){T={};}
+  function save(){try{localStorage.setItem(K,JSON.stringify(T));}catch(e){}}
+  function blobUrl(d){
+    try{
+      var i=d.indexOf(','),mime=(d.slice(5,i).split(';')[0])||'image/jpeg',b=atob(d.slice(i+1)),u=new Uint8Array(b.length);
+      for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
+      return URL.createObjectURL(new Blob([u],{type:mime}));
+    }catch(e){return '';}
+  }
+  function url(id){
+    if(!id)return '';
+    if(O['t'+id])return O['t'+id];
+    var d=T[id]||F[id];if(!d)return '';
+    return (O['t'+id]=blobUrl(d));
+  }
+  function start(cb){
+    cbk=cb;if(started)return;started=true;
+    ready.then(function(){
+      fs.collection('thumbs').onSnapshot(function(s){
+        var ch=false,seen={};
+        s.docs.forEach(function(d){var v=(d.data()||{}).d;seen[d.id]=1;if(v&&T[d.id]!==v){T[d.id]=v;delete O['t'+d.id];ch=true;}});
+        if(!s.metadata||!s.metadata.fromCache){Object.keys(T).forEach(function(k){if(!seen[k]){delete T[k];ch=true;}});}
+        if(ch){save();if(cbk)cbk();}
+      },function(){});
+    });
+  }
+  function full(id){
+    if(!id)return Promise.resolve('');
+    if(O['f'+id])return Promise.resolve(O['f'+id]);
+    return fs.doc('photos/'+id).get().then(function(d){
+      var v=d.exists?(d.data().d||''):'';
+      if(v){O['f'+id]=blobUrl(v);return O['f'+id];}
+      return url(id);
+    }).catch(function(){return url(id);});
+  }
+  function toData(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(new Error('read'));};r.readAsDataURL(b);});}
+  function newId(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}
+  var assets={
+    upload:function(blob,kind){
+      if(navigator.onLine===false)return Promise.reject({code:'offline'});
+      return toData(blob).then(function(d){
+        var id=newId(),col=kind==='th'?'thumbs':'photos';
+        return fs.doc(col+'/'+id).set({d:d,t:Date.now()}).then(function(){
+          if(kind==='th'){T[id]=d;save();}
+          return {id:id,url:'',sizeBytes:blob.size,contentType:blob.type};
+        });
+      }).catch(function(e){throw wrap(e);});
+    },
+    delete:function(id){
+      if(!id)return Promise.resolve();
+      delete T[id];delete O['t'+id];delete O['f'+id];save();
+      return Promise.all([fs.doc('thumbs/'+id).delete(),fs.doc('photos/'+id).delete()]).then(function(){});
+    }
+  };
+  function importData(j,prog){
+    if(!ME||ME.email!==OWNER)return Promise.reject(new Error('owner'));
+    var items=[];
+    Object.keys(j.photos||{}).forEach(function(k){items.push(['photos',k,j.photos[k]]);});
+    Object.keys(j.thumbs||{}).forEach(function(k){items.push(['thumbs',k,j.thumbs[k]]);});
+    var i=0;
+    return (function next(){
+      if(i>=items.length)return Promise.resolve(items.length);
+      var it=items[i++];if(prog)prog(i,items.length);
+      return fs.doc(it[0]+'/'+it[1]).set({d:it[2],t:Date.now()}).then(next);
+    })();
+  }
+  return {start:start,url:url,full:full,assets:assets,importData:importData};
+})();
+window.__ph=PH;
+
 window.claude={use:async function(n){
   if(n==='db'){await ready;return DB;}
   if(n==='user'){
@@ -369,6 +442,7 @@ window.claude={use:async function(n){
       }};
   }
   if(n==='downloads')return {save:download};
+  if(n==='assets'){await ready;return PH.assets;}
   return null;
 }};
 })();
@@ -750,9 +824,9 @@ function custHistory(phone,exceptId){
 function logA(text){try{W.set('log/'+uid(),{t:Date.now(),by:S.uid||'',nm:S.meName||'',x:text});}catch(e){}}
 var assetsCap=null;
 function thumb(p,sz,noZoom){
-  var cl='bk'+(sz?' '+sz:''),src=assetsCap&&p&&(p.th||p.img);
-  if(!src)return '<span class="'+cl+'">'+ico('book',sz==='big'?36:18)+'</span>';
-  return '<span class="'+cl+'"'+((assetsCap&&p.img&&!noZoom)?' data-zoom="'+E(p.img)+'" data-t="'+E(p.title||'')+'" role="button" aria-label="تكبير الصورة"':'')+'><img loading="lazy" decoding="async" src="/_blob/'+E(src)+'" alt=""></span>';
+  var cl='bk'+(sz?' '+sz:''),src=p&&(p.th||p.img);
+  var du=src&&window.__ph?window.__ph.url(src):'';if(!du)return '<span class="'+cl+'">'+ico('book',sz==='big'?36:18)+'</span>';
+  return '<span class="'+cl+'"'+((p.img&&!noZoom)?' data-zoom="'+E(p.img)+'" data-t="'+E(p.title||'')+'" role="button" aria-label="تكبير الصورة"':'')+'><img loading="lazy" decoding="async" src="'+E(du)+'" alt=""></span>';
 }
 function shrinkImg(file,max,q){return new Promise(function(res,rej){
   var im=new Image(),u=URL.createObjectURL(file);
@@ -763,21 +837,22 @@ function pickPhoto(file,onState){
   if(!assetsCap)return Promise.reject(new Error('no-assets'));
   onState('جاري تجهيز الصورة…');
   var out={};
-  return Promise.all([shrinkImg(file,1100,0.86),shrinkImg(file,260,0.8)]).then(function(bs){
+  return Promise.all([shrinkImg(file,800,0.75),shrinkImg(file,260,0.8)]).then(function(bs){
     onState('جاري الرفع…');
-    return assetsCap.upload(bs[0]).then(function(r){out.img=r.id;return assetsCap.upload(bs[1]);}).then(function(r){out.th=r.id;});
+    return assetsCap.upload(bs[0],'img').then(function(r){out.img=r.id;return assetsCap.upload(bs[1],'th');}).then(function(r){out.th=r.id;});
   }).then(function(){onState('');return out;});
 }
 function safeName(s){return String(s||'كتاب').replace(/[^\u0600-\u06FFa-zA-Z0-9 ._-]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'كتاب';}
 function openPhoto(id,title){
   var sh=sheet(title||'صورة الكتاب'),B=sh.body;
-  B.innerHTML='<div class="photo-view"><img src="/_blob/'+E(id)+'" alt="'+E(title||'')+'"></div>'+(dlCap?'<button class="btn primary block" id="pdl">تنزيل الصورة على التليفون</button>':'')+'<div class="muted" style="font-size:12.5px;text-align:center;margin-top:6px" id="pmsg">'+(dlCap?'بعد التنزيل تلاقيها في ملفات التليفون وتبعتها للعميل.':'دوس مطوّل على الصورة واختار حفظ الصورة.')+'</div>';
+  B.innerHTML='<div class="photo-view"><img id="pfull" src="'+E(window.__ph?window.__ph.url(id):'')+'" alt="'+E(title||'')+'"></div>'+(dlCap?'<button class="btn primary block" id="pdl">تنزيل الصورة على التليفون</button>':'')+'<div class="muted" style="font-size:12.5px;text-align:center;margin-top:6px" id="pmsg">'+(dlCap?'بعد التنزيل تلاقيها في ملفات التليفون وتبعتها للعميل.':'دوس مطوّل على الصورة واختار حفظ الصورة.')+'</div>';
+  if(window.__ph)window.__ph.full(id).then(function(u){var im=$('#pfull',B);if(u&&im)im.src=u;});
   var bt=$('#pdl',B);
   if(bt)bt.onclick=async function(){
     var m=$('#pmsg',B);
     try{
       m.textContent='جاري التجهيز…';
-      var r=await fetch('/_blob/'+id),blob=await r.blob();
+      var u=await window.__ph.full(id),r=await fetch(u),blob=await r.blob();
       await dlCap.save({filename:safeName(title)+'.jpg',data:blob});
       m.textContent='اتحفظت الصورة.';
     }catch(e){
@@ -1032,7 +1107,7 @@ function orderRow(o){
   else if(act&&o.status==='delivered')d='<span class="pill paid">مدفوع</span>';
   var its=items(o).map(function(i){return E(i.title)+(i.qty>1?' ×'+i.qty:'');}).join('، ');
   return '<button class="row-btn" data-oid="'+E(o.id)+'"><div class="r1"><b>#'+o.no+' · '+E(o.customer)+'</b><span class="pill s-'+o.status+'">'+ST[o.status]+'</span></div>'+
-    (function(){var th=items(o).map(function(i){return i.pid?getProduct(i.pid):null;}).filter(function(bp){return bp&&assetsCap&&(bp.th||bp.img);}).slice(0,4);return th.length?'<div class="thumbs">'+th.map(function(bp){return thumb(bp,'rw',true);}).join('')+'</div>':'';})()+'<div class="r2">'+(its||'بدون كتب')+'</div>'+(o.address?'<div class="r2 adr">'+E(o.address)+'</div>':'')+
+    (function(){var th=items(o).map(function(i){return i.pid?getProduct(i.pid):null;}).filter(function(bp){return bp&&(bp.th||bp.img);}).slice(0,4);return th.length?'<div class="thumbs">'+th.map(function(bp){return thumb(bp,'rw',true);}).join('')+'</div>':'';})()+'<div class="r2">'+(its||'بدون كتب')+'</div>'+(o.address?'<div class="r2 adr">'+E(o.address)+'</div>':'')+
     '<div class="r3"><span>'+fmtDate(o.date)+' · '+(o.source==='pub'?'من الدار':'من المكتبة')+(lateDays(o)?' · <b class="neg">متأخر '+lateDays(o)+' يوم</b>':'')+'</span><span style="display:flex;gap:8px;align-items:center">'+d+'<span class="amt">'+M(t)+'</span></span></div></button>';
 }
 function bindOrderRows(root){$$('[data-oid]',root).forEach(function(b){b.onclick=function(){openOrder(b.dataset.oid);};});}
@@ -1299,7 +1374,7 @@ function openOrder(id){
       (o.address?'<div class="muted">'+E(o.address)+'</div>':'')+(function(){var hh=custHistory(o.phone,id);return hh.n?'<div class="muted">عميل قديم · '+hh.n+' أوردر تاني'+(hh.spent?' · اشترى بـ '+N(hh.spent)+' ج':'')+'</div>':'';})()+
       (o.courier||o.tracking?'<div class="muted">الشحن: '+E(o.courier||'')+(o.tracking?' · رقم التتبع <span class="num">'+E(o.tracking)+'</span>':'')+'</div>':'')+
       (o.note?'<div class="muted">ملاحظة: '+E(o.note)+'</div>':'')+'</div>'+
-      '<div class="card">'+items(o).map(function(i){var bp=i.pid?getProduct(i.pid):null;return '<div class="line-row"><span style="display:flex;align-items:center;gap:8px">'+''+'<span>'+E(i.title)+' <span class="muted">× '+i.qty+'</span></span></span><span>'+M(i.qty*i.price)+'</span></div>';}).join('')+
+      '<div class="card">'+items(o).map(function(i){var bp=i.pid?getProduct(i.pid):null;return '<div class="line-row"><span style="display:flex;align-items:center;gap:8px">'+(bp&&bp.img?thumb(bp,'md'):'')+'<span>'+E(i.title)+' <span class="muted">× '+i.qty+'</span></span></span><span>'+M(i.qty*i.price)+'</span></div>';}).join('')+
       (o.discount?'<div class="line-row"><span>خصم</span><span class="neg">−'+M(o.discount)+'</span></div>':'')+
       (o.shipCharged?'<div class="line-row"><span>شحن على العميل</span><span>'+M(o.shipCharged)+'</span></div>':'')+
       '<div class="line-row tot"><span>الإجمالي</span><span>'+M(t)+'</span></div>'+
@@ -1943,11 +2018,13 @@ function openSettings(){
       '<div class="card"><h3 style="margin-bottom:8px">أدوات</h3><div class="btnrow">'+(A?'<button class="btn" id="lg">سجل النشاط</button>':'')+'<button class="btn" id="tr">المحذوفات الأخيرة</button></div></div>'+
       '<div class="card kv"><h3 style="margin-bottom:4px">القفل برقم سري</h3><div class="muted" style="font-size:13px">'+(pinSet()?'مفعّل على التليفون ده. بيتطلب لما تفتح التطبيق من جديد.':'اقفل التطبيق برقم من 4 أرقام على التليفون ده. بيتطلب لما تفتح التطبيق من جديد بس.')+'</div><div class="btnrow">'+(pinSet()?'<button class="btn" id="pc">تغيير الرقم</button><button class="btn" id="pr">إلغاء القفل</button>':'<button class="btn" id="pe">تفعيل القفل</button>')+'</div></div>'+
       (A&&window.__team&&window.__team.isOwner()?'<div class="card kv"><h3 style="margin-bottom:4px">الفريق</h3><div class="muted" style="font-size:13.5px">أضف إيميل جوجل بتاع الشريك أو الموظف واختار صلاحيته. المدير بيشوف كل حاجة. الموظف بيسجل أوردرات ويعدل المخزون ومبيشوفش الخزنة ولا الأرباح.</div><div class="btnrow"><button class="btn" id="tm">إدارة الفريق</button></div></div>':'')+
+      (A&&window.__team&&window.__team.isOwner()?'<div class="card kv"><h3 style="margin-bottom:4px">استيراد الصور</h3><div class="muted" style="font-size:13.5px">مرة واحدة بس: اختار ملف photos-import.json عشان صور الكتب تتنقل للتطبيق.</div><div class="btnrow"><label class="btn">اختيار ملف الصور<input type="file" accept=".json,application/json" id="pif" hidden></label></div><div class="muted" id="pim" style="font-size:13px"></div></div>':'')+
       '<div class="card"><div class="btnrow"><button class="btn" id="so">تسجيل الخروج</button></div></div>'+
       (A&&dlCap?'<div class="card"><h3 style="margin-bottom:8px">تصدير لـ Excel</h3><div class="btnrow"><button class="btn" id="x1">الأوردرات</button><button class="btn" id="x2">حركة الخزنة</button><button class="btn" id="x3">المخزون</button></div></div>':'')+
       (A?'<div class="card"><h3 style="margin-bottom:4px">النسخة الاحتياطية</h3><div class="muted" style="font-size:13px;margin-bottom:8px">'+(lb?'آخر نسخة: '+fmtAt(lb):'لسه ماعملتش نسخة.')+'</div><div class="btnrow">'+(dlCap?'<button class="btn" id="bk">تحميل نسخة</button>':'')+'<label class="btn" style="cursor:pointer">استرجاع من ملف<input type="file" id="rf" accept=".json,application/json" hidden></label></div></div>':'');
     if($('#x1',B)){$('#x1',B).onclick=function(){saveFile('الأوردرات-'+today()+'.csv',ordersCsv());};$('#x2',B).onclick=function(){saveFile('حركة-الخزنة-'+today()+'.csv',cashCsv());};$('#x3',B).onclick=function(){saveFile('المخزون-'+today()+'.csv',stockCsv());};}
     if($('#lg',B))$('#lg',B).onclick=logSheet;
+    if($('#pif',B))$('#pif',B).onchange=function(){var f=this.files&&this.files[0],m=$('#pim',B);if(!f)return;m.textContent='جاري القراءة…';f.text().then(function(t){return window.__ph.importData(JSON.parse(t),function(i,n){m.textContent='جاري الرفع '+i+' من '+n+'…';});}).then(function(n){m.textContent='تم رفع '+n+' صورة.';schedule();}).catch(function(){m.textContent='حصلت مشكلة. اتأكد من النت وجرّب تاني (اللي اترفع مش هيتكرر).';});};
     if($('#tm',B))$('#tm',B).onclick=teamSheet;
     if($('#so',B))$('#so',B).onclick=function(){if(window.__signOut)window.__signOut();};
     if($('#tr',B))$('#tr',B).onclick=trashSheet;
@@ -2015,6 +2092,7 @@ async function boot(){
   db=await pDb;
   if(!db){await pUser;S.dbFailed=true;S.fatal=(S.mirrorAt||OUT.length)?'مش قادر أوصل للسحابة دلوقتي. بتشتغل على آخر نسخة محفوظة على التليفون، وكل اللي تسجله هيترفع لما تفتح التطبيق تاني والنت شغال.':'التطبيق مقدرش يتصل بالسحابة. تأكد من الإنترنت وافتحه تاني.';schedule();return;}
   S.dbReady=true;
+  if(window.__ph)window.__ph.start(schedule);
   sub('products','p');sub('orders','o');sub('payments','y');sub('receipts','r');
   await pUser;
   if(S.admin){sub('transactions','t');sub('log','l');}else S.loaded.t=1;
