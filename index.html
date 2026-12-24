@@ -228,6 +228,80 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .lockup img{width:min(300px,100%);height:auto;display:block}
 .loading svg{color:var(--orange-text);margin-bottom:6px}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+/* ===== polish layer: visual only ===== */
+:root{
+  --bg:#F5F7F8; --surface:#FFFFFF; --surface2:#EDF1F2; --line:#E2E8EA;
+  --fg:#12292C; --muted:#5E7578;
+  --accent-soft:#E2EFEF;
+  --shadow:0 1px 2px rgba(16,41,44,.05),0 8px 24px rgba(16,41,44,.08);
+  --card-sh:0 1px 2px rgba(16,41,44,.04),0 2px 10px rgba(16,41,44,.05);
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B1C1F;--line:#223F44;--card-sh:0 1px 2px rgba(0,0,0,.3)}}
+:root[data-theme="dark"]{--card-sh:0 1px 2px rgba(0,0,0,.3)}
+body{font-size:15px;letter-spacing:0}
+.top{border-bottom:0;background:linear-gradient(180deg,#235C60,#1B4A4E);box-shadow:0 2px 12px rgba(16,41,44,.25)}
+.top .wrap{min-height:62px}
+.brand img.logo{height:40px}
+.top .icon-btn{border-radius:12px;background:rgba(255,255,255,.14);border-color:transparent}
+.sync{background:rgba(255,255,255,.16)}
+#view{padding-top:18px;gap:16px}
+.card,.tile,.row-btn,.mv,.line{border-color:var(--line);border-radius:var(--r);box-shadow:var(--card-sh)}
+.card{padding:16px 18px}
+.card.kv h3,h3{font-weight:400}
+.h-sec{font-size:14px;color:var(--muted);font-weight:600;margin:10px 4px 0;letter-spacing:.2px}
+/* hero */
+.hero{background:linear-gradient(145deg,#256267 0%,#1B4A4E 55%,#163E42 100%);border-radius:20px;padding:22px 22px 16px;gap:10px;box-shadow:0 10px 28px rgba(27,74,78,.30);}
+.hero .lbl{font-size:13px;opacity:.8;letter-spacing:.3px}
+.hero .big{font-size:42px;letter-spacing:-.5px}
+.hero .split{border-top:1px solid rgba(255,255,255,.18);padding-top:12px;gap:8px 18px;font-size:13px}
+/* tiles */
+.tile{padding:14px 16px;gap:4px}
+.tile .l{font-size:12.5px;font-weight:600;color:var(--muted)}
+.tile .v{font-size:23px;font-weight:700;letter-spacing:-.3px}
+.tile .s{font-size:12px}
+/* rows */
+.list{gap:10px}
+.row-btn{padding:14px 16px;gap:5px}
+.row-btn .r1 b{font-size:15.5px;font-weight:700}
+.row-btn .amt{font-size:16px}
+.mv{padding:12px 16px}
+.pill{padding:2px 11px;font-size:12px;font-weight:700}
+/* chips / segmented */
+.chips{gap:8px;padding:2px 0 4px}
+.chip{border-radius:99px;padding:6px 15px;font-weight:600;background:var(--surface);box-shadow:var(--card-sh)}
+.chip[aria-pressed="true"]{box-shadow:0 4px 12px rgba(30,81,85,.28)}
+.seg{background:var(--surface2);border-radius:14px;padding:4px}
+.seg button{border-radius:11px}
+.seg button[aria-pressed="true"]{box-shadow:0 1px 3px rgba(16,41,44,.14)}
+/* buttons + inputs */
+.btn{border-radius:13px;min-height:46px;box-shadow:var(--card-sh)}
+.btn.primary{box-shadow:0 4px 12px rgba(30,81,85,.25)}
+.btn.sm{min-height:36px;border-radius:10px;box-shadow:none}
+.btn.danger{box-shadow:none}
+.in{border-radius:12px;min-height:46px;background:var(--surface);border-color:#D5DEE0;transition:border-color .15s,box-shadow .15s}
+.in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,81,85,.15)}
+.fld{font-weight:600;font-size:12.5px}
+/* tab bar */
+.tabs{background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(16,41,44,.06);padding-top:7px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tabs{background:rgba(17,40,43,.92)}}
+:root[data-theme="dark"] .tabs{background:rgba(17,40,43,.92)}
+.tab{border-radius:14px;font-weight:600;font-size:11.5px;gap:3px;transition:background .15s}
+.tab[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+/* fab */
+.fab{box-shadow:0 8px 20px rgba(224,112,8,.38);min-height:52px}
+/* notices */
+.banner,.note,.err{border-radius:14px;padding:11px 15px}
+.note{background:#E5F0F6}
+/* sheets */
+.sheet{border-radius:24px 24px 0 0;background:var(--bg)}
+.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:var(--line);margin:8px auto 0;flex:none}
+@media (min-width:700px){.sheet{border-radius:24px}}
+.sheet-h h2{font-size:22px}
+.sumbox{border-radius:14px}
+.bk{border-radius:8px;box-shadow:0 1px 3px rgba(16,41,44,.15)}
+.empty{border-radius:var(--r);background:var(--surface)}
+.toast{box-shadow:var(--shadow)}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
