@@ -418,6 +418,25 @@ body::before{background:var(--surface)}
 .row-btn .amt{white-space:nowrap}
 .row-btn .amt .num{display:inline}
 .row-btn .r3{flex-wrap:wrap;row-gap:4px}
+/* ---- aligned to the canvas design ---- */
+html:root[data-theme="parchment"],html:root:not([data-theme]){--sel:#17493C;--sel-fg:#FFFFFF;--navact:#DCEFE6;--navact-fg:#17493C}
+html:root[data-theme="emerald"]{--sel:#E5A93B;--sel-fg:#1B1406;--navact:rgba(229,169,59,.14);--navact-fg:#E5A93B}
+html:root[data-theme="navy"]{--sel:#E08E45;--sel-fg:#1C1006;--navact:rgba(224,142,69,.15);--navact-fg:#E08E45}
+.brand img.logo{height:44px;width:auto;border-radius:11px;display:block}
+.brand .sec{font-size:12px;font-weight:700;color:var(--muted);margin-inline-start:6px}
+.seg4 .chip[aria-pressed="true"],.chip[aria-pressed="true"],.pnote .chip.cust[aria-pressed="true"]{background:var(--sel);color:var(--sel-fg);border-color:var(--sel)}
+.tab[aria-current="page"]{background:var(--navact);color:var(--navact-fg)}
+.tab[aria-current="page"] svg{color:var(--navact-fg)}
+.btn.primary{background:linear-gradient(135deg,var(--hero-from) 0%,var(--hero-to) 100%);color:var(--hero-text);border:1px solid var(--hero-border)}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--sel-fg)}
+#fabbox{display:flex;justify-content:flex-end}
+.fab{width:173px;max-width:none;margin:0}
+.brand img.logo{height:38px}
+.brand .sec{font-size:11.5px;margin-inline-start:2px;white-space:nowrap}
+.top .wrap{gap:8px}
+.top .icon-btn,.icon-btn{width:32px;height:32px;border-radius:10px}
+.hact{gap:5px}
+.sync{padding:3px 8px;font-size:10.5px}
 </style>
 
 <div id="app" dir="rtl" lang="ar">
@@ -1231,7 +1250,7 @@ function syncPill(){
 }
 function renderHeader(){
   var tn='';tabsFor().forEach(function(t){if(t[0]===S.tab)tn=t[1];});
-  $('#hdr').innerHTML='<div class="brand"><span class="bmark">'+ico('books',18)+'</span><div class="bt"><b>بين دفتي كتاب</b><span>'+E(tn)+'</span></div></div><div class="hact">'+syncPill()+'<button class="icon-btn" id="thm" aria-label="تبديل الألوان">'+ico('moon',18)+'</button><button class="icon-btn" id="gear" aria-label="الإعدادات">'+ico('gear',18)+'</button></div>';
+  $('#hdr').innerHTML='<div class="brand"><img class="logo" src="'+LOGO_HEAD+'" alt="بين دفتي كتاب"><span class="sec">'+E(tn)+'</span></div><div class="hact">'+syncPill()+'<button class="icon-btn" id="thm" aria-label="تبديل الألوان">'+ico('moon',18)+'</button><button class="icon-btn" id="gear" aria-label="الإعدادات">'+ico('gear',18)+'</button></div>';
   $('#gear').onclick=openSettings;$('#thm').onclick=cycleTheme;
 }
 function renderTabs(){
