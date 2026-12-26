@@ -2323,8 +2323,6 @@ function mountCard(B,ids){
   var FF="Cairo,'Segoe UI',Tahoma,sans-serif";
   B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><div id="bl"></div><button class="btn block" id="badd" style="margin-top:8px">+ إضافة كتب للكارت (لحد 6)</button><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button><button class="btn" id="bclr">مسح الكل</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
   var cv=$('#bc',B),cx=cv.getContext('2d');
-  function DK(i){return 'bdk.desc.'+i;}
-  function getD(i){try{return localStorage.getItem(DK(i))||'';}catch(e){return '';}}
   function loadImg(u){return new Promise(function(res){if(!u)return res(null);var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=u;});}
   async function imgOf(i){if(CIM[i])return CIM[i];var p=getProduct(i),u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
     if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';var im=await loadImg(u);if(im)CIM[i]=im;return im;}
@@ -2335,16 +2333,17 @@ function mountCard(B,ids){
     try{await document.fonts.load('700 56px Cairo');await document.fonts.load('500 30px Cairo');}catch(e){}
     var n=ids.length,gap=30,cw=n===1?960:(1080-gap*(n+1))/n,TF=[58,40,32][n-1]||32,AF=[38,28,24][n-1]||24,DF=[34,26,22][n-1]||22;
     var ims=[];for(var k=0;k<n;k++)ims.push(await imgOf(ids[k]));
-    cx.clearRect(0,0,1080,1350);cx.fillStyle='#FBF8F1';cx.fillRect(0,0,1080,1350);
+    var H=n<=3?760:1350;if(cv.height!==H)cv.height=H;
+    cx.clearRect(0,0,1080,H);cx.fillStyle='#FBF8F1';cx.fillRect(0,0,1080,H);
     cx.fillStyle='#17443B';cx.fillRect(0,0,1080,150);
     cx.direction='rtl';cx.textAlign='center';cx.textBaseline='middle';
     cx.fillStyle='#fff';cx.font='700 56px '+FF;cx.fillText('بين دفتي كتاب',540,62);
     cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,111);
-    if(n>3){
-      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=26,tw=(1080-g*(cols+1))/cols,th=(1150-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
+    if(n){
+      var cols=n<=3?n:(n===4?2:3),rows=Math.ceil(n/cols),g=26,tw=n<=3?(1080-g*4)/3:(1080-g*(cols+1))/cols,th=n<=3?562:(1150-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
       for(var q=0;q<n;q++){
-        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2;
-        var tx=1080-g-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
+        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2,side=(1080-cols*tw-(cols-1)*g)/2;
+        var tx=1080-side-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
         cx.save();cx.shadowColor='rgba(0,0,0,.14)';cx.shadowBlur=24;cx.shadowOffsetY=8;cx.fillStyle='#fff';cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.fill();cx.restore();
         cx.save();cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.clip();
         cx.fillStyle='#F1EADB';cx.fillRect(tx,ty,tw,th-TH);
@@ -2356,28 +2355,12 @@ function mountCard(B,ids){
       }
       busy=false;if(again){again=false;render();}return;
     }
-    for(var i=0;i<n;i++){
-      var p=getProduct(ids[i]);if(!p)continue;
-      var ds=getD(ids[i]).trim(),cxm=n===1?540:1080-(gap+cw/2+i*(cw+gap)),by=180,bh=n===1?(ds?700:780):(n===2?720:600),im=ims[i];
-      if(im){var r=Math.min(cw/im.width,bh/im.height),w=im.width*r,h=im.height*r,x=cxm-w/2,y=by+(bh-h)/2;
-        cx.save();cx.shadowColor='rgba(0,0,0,.28)';cx.shadowBlur=30;cx.shadowOffsetY=12;cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.restore();cx.drawImage(im,x,y,w,h);}
-      else{cx.fillStyle='#E8DFCB';cx.fillRect(cxm-cw/2,by,cw,bh);cx.fillStyle='#8A8168';cx.font='500 32px '+FF;cx.fillText('بدون صورة',cxm,by+bh/2);}
-      var y0=by+bh+(n===1?70:48),lh=Math.round(TF*1.3);
-      cx.fillStyle='#17443B';cx.font='700 '+TF+'px '+FF;
-      var L=wrap(p.title,cw-12,n===1?2:3);L.forEach(function(t,j){cx.fillText(t,cxm,y0+j*lh);});
-      var ay=y0+L.length*lh+(n===1?0:6);
-      if(p.author){cx.fillStyle='#6B6654';cx.font='500 '+AF+'px '+FF;var al=wrap(p.author,cw-12,2),alh=Math.round(AF*1.35);al.forEach(function(t,j){cx.fillText(t,cxm,ay+j*alh);});ay+=al.length*alh+Math.round(AF*0.5);}
-      if(ds){var dl=Math.round(DF*1.4);cx.fillStyle='#3B3A33';cx.font='500 '+DF+'px '+FF;wrap(ds,cw-16,Math.max(1,Math.floor((1285-ay)/dl))).forEach(function(t,j){cx.fillText(t,cxm,ay+j*dl);});}
-    }
-    cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('بين دفتي كتاب · أمة واعية',540,1322);
     busy=false;if(again){again=false;render();}
   }
   function list(){
     var bl=$('#bl',B);
     if(!ids.length){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">اختار كتب من القايمة وهتظهر هنا.</div>';$('#badd',B).hidden=false;return;}
-    if(ids.length>3){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">لو الكتب أكتر من 3 الكارت بيعرض الصور بس من غير وصف. الكتب: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';$$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});$('#badd',B).hidden=ids.length>=6;return;}
-    bl.innerHTML=ids.map(function(i,k){var p=getProduct(i);return '<label class="fld" style="margin-top:10px"><span>وصف «'+E(p?p.title:'')+'» (اختياري، بيتحفظ للكتاب)</span><textarea class="in" data-d="'+k+'" rows="2" placeholder="سطر أو اتنين عن الكتاب"></textarea></label>'+(ids.length>1?'<button class="btn sm" data-rm="'+k+'">شيل الكتاب ده من الكارت</button>':'');}).join('');
-    $$('[data-d]',bl).forEach(function(t){var k=+t.dataset.d;t.value=getD(ids[k]);t.oninput=function(){try{localStorage.setItem(DK(ids[k]),t.value);}catch(e){}render();};});
+    bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">دوس على اسم الكتاب لو عايز تشيله من الكارت: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';
     $$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});
     $('#badd',B).hidden=ids.length>=6;
   }
