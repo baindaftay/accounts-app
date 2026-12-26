@@ -1453,7 +1453,7 @@ views.stock=function(v){
   v.innerHTML='<div class="tiles"><div class="tile"><span class="l">عدد العناوين</span><span class="v">'+P.length+'</span><span class="s">'+N(sum(P,function(p){return p.stock||0;}))+' نسخة في المخزون</span></div>'+
     (S.admin?'<div class="tile"><span class="l">قيمة المخزون (بالتكلفة)</span><span class="v">'+M(inv)+'</span><span class="s">'+P.filter(lowOf).length+' عنوان قليل أو نافد</span></div>':'<div class="tile"><span class="l">قليل أو نافد</span><span class="v">'+P.filter(lowOf).length+'</span></div>')+'</div>'+
     '<input class="in" id="sq" type="search" placeholder="ابحث باسم الكتاب أو المؤلف" value="'+E(S.stkQ)+'" autocomplete="off">'+
-    '<div class="seg4">'+(function(a){return a.slice(0,4).join('')+'</div><div class="chips">'+a[4];})([['all','الكل',P.length],['low','قليل',P.filter(function(p){return lowOf(p)&&(p.stock||0)>0;}).length],['out','نافد',P.filter(function(p){return (p.stock||0)<=0;}).length],['nopic','بدون صورة',P.filter(function(p){return !p.img;}).length],['noprice','بدون سعر',P.filter(function(p){return !(p.price>0);}).length]].map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(S.stkF===f[0])+'">'+f[1]+'<b>'+f[2]+'</b></button>';}))+'<button class="chip w" id="qph">تصوير سريع</button><button class="chip w" id="imp">استيراد من جدول</button><button class="chip w" id="rst">قايمة الطلبية</button></div><div class="chips" id="cchips">'+[['','كل الأقسام',P.length]].concat(CATS.concat(P.some(function(p){return catOf(p)==='أخرى';})?['أخرى']:[]).map(function(k){return [k,k,P.filter(function(p){return catOf(p)===k;}).length];})).map(function(f){return '<button class="chip" data-c="'+E(f[0])+'" aria-pressed="'+(S.stkC===f[0])+'">'+E(f[1])+'<b>'+f[2]+'</b></button>';}).join('')+'</div><div class="act2"><button class="btn" id="cpall">نسخ القايمة اللي ظاهرة</button><button class="btn" id="auth">المؤلفين</button></div><div class="list lc" id="slist"></div>';
+    '<div class="seg4">'+(function(a){return a.slice(0,4).join('')+'</div><div class="chips">'+a[4];})([['all','الكل',P.length],['low','قليل',P.filter(function(p){return lowOf(p)&&(p.stock||0)>0;}).length],['out','نافد',P.filter(function(p){return (p.stock||0)<=0;}).length],['nopic','بدون صورة',P.filter(function(p){return !p.img;}).length],['noprice','بدون سعر',P.filter(function(p){return !(p.price>0);}).length]].map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(S.stkF===f[0])+'">'+f[1]+'<b>'+f[2]+'</b></button>';}))+'<button class="chip w" id="cdt" aria-pressed="'+(!!CARD.on)+'">كارت المشاركة</button><button class="chip w" id="qph">تصوير سريع</button><button class="chip w" id="imp">استيراد من جدول</button><button class="chip w" id="rst">قايمة الطلبية</button></div><div class="chips" id="cchips">'+[['','كل الأقسام',P.length]].concat(CATS.concat(P.some(function(p){return catOf(p)==='أخرى';})?['أخرى']:[]).map(function(k){return [k,k,P.filter(function(p){return catOf(p)===k;}).length];})).map(function(f){return '<button class="chip" data-c="'+E(f[0])+'" aria-pressed="'+(S.stkC===f[0])+'">'+E(f[1])+'<b>'+f[2]+'</b></button>';}).join('')+'</div>'+(CARD.on?'<div id="cpanel" class="card"></div>':'')+'<div class="act2"><button class="btn" id="cpall">نسخ القايمة اللي ظاهرة</button><button class="btn" id="auth">المؤلفين</button></div><div class="list lc" id="slist"></div>';
   var shown=[];
   function list(){
     var q=norm(S.stkQ.trim());
@@ -1462,9 +1462,9 @@ views.stock=function(v){
     shown=r;var cb=$('#cpall',v);if(cb)cb.textContent='نسخ القايمة اللي ظاهرة ('+r.length+')';
     $('#slist',v).innerHTML=r.length?r.map(function(p){
       var st=(p.stock||0)<=0?'<span class="pill out">نفد</span>':(lowOf(p)?'<span class="pill low">قليل</span>':'');
-      return '<button class="mv" data-pid="'+E(p.id)+'">'+thumb(p)+'<div class="t"><b>'+E(p.title)+'</b><span>'+(p.author?E(p.author)+' · ':'')+N(p.price)+' ج</span></div>'+st+'<span class="a">'+N(p.stock||0)+'</span></button>';
+      return '<button class="mv" data-pid="'+E(p.id)+'"'+(CARD.on&&CARD.ids.indexOf(p.id)>=0?' style="outline:2px solid var(--accent)"':'')+'>'+thumb(p)+'<div class="t"><b>'+E(p.title)+'</b><span>'+(p.author?E(p.author)+' · ':'')+N(p.price)+' ج</span></div>'+st+'<span class="a">'+N(p.stock||0)+'</span></button>';
     }).join(''):'<div class="empty"><b>'+(P.length?'مفيش كتاب بالاسم ده':'المخزون فاضي')+'</b>'+(P.length?'جرّب كلمة تانية.':'اضغط «كتاب جديد» وابدأ بإضافة كتبك.')+'</div>';
-    $$('[data-pid]',$('#slist',v)).forEach(function(b){b.onclick=function(){openProduct(b.dataset.pid);};});
+    $$('[data-pid]',$('#slist',v)).forEach(function(b){b.onclick=function(){if(CARD.on&&CARD.api){CARD.api.toggle(b.dataset.pid);list();}else openProduct(b.dataset.pid);};});
   }
   $('#sq',v).oninput=function(){S.stkQ=this.value;list();};
   $$('.chip[data-f]',v).forEach(function(b){b.onclick=function(){S.stkF=b.dataset.f;render();};});
@@ -1474,6 +1474,8 @@ views.stock=function(v){
   $('#imp',v).onclick=importSheet;
   $('#rst',v).onclick=restockSheet;$('#qph',v).onclick=quickPhoto;
   list();
+  $('#cdt',v).onclick=function(){CARD.on=!CARD.on;render();};
+  if(CARD.on){var cp=$('#cpanel',v);if(!CARD.api){CARD.el=document.createElement('div');CARD.api=mountCard(CARD.el,CARD.ids);}cp.appendChild(CARD.el);}
   return {fab:'كتاب جديد',fabFn:function(){productForm();}};
 };
 
@@ -2315,15 +2317,17 @@ function quickPhoto(){
   }
   draw();
 }
-function bookCard(id0){
-  var ids=[id0],sh=sheet('كارت للمشاركة'),B=sh.body,FF="Cairo,'Segoe UI',Tahoma,sans-serif",IM={};
-  B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><div id="bl"></div><button class="btn block" id="badd" style="margin-top:8px">+ إضافة كتب للكارت (لحد 6)</button><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
+var CARD={on:false,ids:[],el:null,api:null},CIM={};
+function bookCard(id0){var sh=sheet('كارت للمشاركة');mountCard(sh.body,[id0]);}
+function mountCard(B,ids){
+  var FF="Cairo,'Segoe UI',Tahoma,sans-serif";
+  B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><div id="bl"></div><button class="btn block" id="badd" style="margin-top:8px">+ إضافة كتب للكارت (لحد 6)</button><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button><button class="btn" id="bclr">مسح الكل</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
   var cv=$('#bc',B),cx=cv.getContext('2d');
   function DK(i){return 'bdk.desc.'+i;}
   function getD(i){try{return localStorage.getItem(DK(i))||'';}catch(e){return '';}}
   function loadImg(u){return new Promise(function(res){if(!u)return res(null);var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=u;});}
-  async function imgOf(i){if(i in IM)return IM[i];var p=getProduct(i),u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
-    if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';IM[i]=await loadImg(u);return IM[i];}
+  async function imgOf(i){if(CIM[i])return CIM[i];var p=getProduct(i),u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
+    if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';var im=await loadImg(u);if(im)CIM[i]=im;return im;}
   function wrap(t,mw,maxL){var w=String(t).split(/\s+/),ln=[],c='';w.forEach(function(x){var tt=c?c+' '+x:x;if(cx.measureText(tt).width>mw&&c){ln.push(c);c=x;}else c=tt;});if(c)ln.push(c);if(ln.length>maxL){ln=ln.slice(0,maxL);ln[maxL-1]=ln[maxL-1].replace(/\s*\S*$/,'')+'…';}return ln;}
   var busy=false,again=false;
   async function render(){
@@ -2357,7 +2361,7 @@ function bookCard(id0){
       cx.fillStyle='#17443B';cx.font='700 '+TF+'px '+FF;
       var L=wrap(p.title,cw-12,n===1?2:3);L.forEach(function(t,j){cx.fillText(t,cxm,y0+j*lh);});
       var ay=y0+L.length*lh+(n===1?0:6);
-      if(p.author){cx.fillStyle='#6B6654';cx.font='500 '+AF+'px '+FF;cx.fillText(p.author,cxm,ay);ay+=Math.round(AF*1.7);}
+      if(p.author){cx.fillStyle='#6B6654';cx.font='500 '+AF+'px '+FF;var al=wrap(p.author,cw-12,2),alh=Math.round(AF*1.35);al.forEach(function(t,j){cx.fillText(t,cxm,ay+j*alh);});ay+=al.length*alh+Math.round(AF*0.5);}
       if(ds){var dl=Math.round(DF*1.4);cx.fillStyle='#3B3A33';cx.font='500 '+DF+'px '+FF;wrap(ds,cw-16,Math.max(1,Math.floor((1285-ay)/dl))).forEach(function(t,j){cx.fillText(t,cxm,ay+j*dl);});}
     }
     cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('بين دفتي كتاب · أمة واعية',540,1322);
@@ -2365,6 +2369,7 @@ function bookCard(id0){
   }
   function list(){
     var bl=$('#bl',B);
+    if(!ids.length){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">اختار كتب من القايمة وهتظهر هنا.</div>';$('#badd',B).hidden=false;return;}
     if(ids.length>3){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">لو الكتب أكتر من 3 الكارت بيعرض الصور بس من غير وصف. الكتب: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';$$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});$('#badd',B).hidden=ids.length>=6;return;}
     bl.innerHTML=ids.map(function(i,k){var p=getProduct(i);return '<label class="fld" style="margin-top:10px"><span>وصف «'+E(p?p.title:'')+'» (اختياري، بيتحفظ للكتاب)</span><textarea class="in" data-d="'+k+'" rows="2" placeholder="سطر أو اتنين عن الكتاب"></textarea></label>'+(ids.length>1?'<button class="btn sm" data-rm="'+k+'">شيل الكتاب ده من الكارت</button>':'');}).join('');
     $$('[data-d]',bl).forEach(function(t){var k=+t.dataset.d;t.value=getD(ids[k]);t.oninput=function(){try{localStorage.setItem(DK(ids[k]),t.value);}catch(e){}render();};});
@@ -2378,7 +2383,7 @@ function bookCard(id0){
     function chips(){$('#pc',PB).innerHTML=[''].concat(cats).map(function(c){return '<button class="chip" data-c="'+E(c)+'" aria-pressed="'+(cat===c)+'" style="flex:0 0 auto">'+(c||'الكل')+'</button>';}).join('');}
     function dr(){var qt=qtoks(norm($('#pq',PB).value.trim())),all=productList().filter(function(p){return ids.indexOf(p.id)<0&&(!cat||catOf(p)===cat)&&(!qt.length||bookScore(p,qt)!==-1);}).sort(function(a,b){return (b.img?1:0)-(a.img?1:0);}).slice(0,40);
       $('#pn',PB).textContent='اختار لحد '+room+' كتب. المختار: '+sel.length;$('#pok',PB).textContent=sel.length?'إضافة '+sel.length+' للكارت':'تمام';
-      $('#pl',PB).innerHTML=all.map(function(p){var on=sel.indexOf(p.id)>=0;return '<button class="mv" data-pk="'+E(p.id)+'" style="'+(on?'outline:2px solid var(--accent)':'')+'"><div class="t"><b>'+(on?'✓ ':'')+E(p.title)+'</b><span>'+E(p.author||'')+(p.img?'':' · بدون صورة')+'</span></div></button>';}).join('');}
+      $('#pl',PB).innerHTML=all.map(function(p){var on=sel.indexOf(p.id)>=0;return '<button class="mv" data-pk="'+E(p.id)+'" style="'+(on?'outline:2px solid var(--accent)':'')+'">'+thumb(p)+'<div class="t"><b>'+(on?'✓ ':'')+E(p.title)+'</b><span>'+E(p.author||'')+(p.img?'':' · بدون صورة')+'</span></div></button>';}).join('');}
     chips();dr();$('#pq',PB).oninput=dr;
     $('#pok',PB).onclick=function(){sel.forEach(function(i){ids.push(i);});ps.close();list();render();};
     PB.onclick=function(e){var c=e.target.closest('[data-c]');if(c){cat=c.dataset.c;chips();dr();return;}var b=e.target.closest('[data-pk]');if(!b)return;var k=sel.indexOf(b.dataset.pk);if(k>=0)sel.splice(k,1);else if(sel.length<room)sel.push(b.dataset.pk);else toast('وصلت للحد الأقصى');dr();};
@@ -2388,7 +2393,9 @@ function bookCard(id0){
   $('#bsv',B).onclick=async function(){var m=$('#bmg',B);try{await dlCap.save({filename:nm()+'.png',data:await blob()});m.textContent='اتحفظت الصورة.';}catch(e){m.textContent=(e&&e.code==='declined')?'':'مقدرتش أحفظ الصورة. دوس مطوّل على الكارت واختار حفظ.';}};
   $('#bsh',B).onclick=async function(){var m=$('#bmg',B);try{var b=await blob(),f=new File([b],nm()+'.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else m.textContent='المشاركة مش متاحة هنا. استخدم «حفظ الصورة» وابعتها من المعرض.';}catch(e){}};
+  $('#bclr',B).onclick=function(){ids.length=0;list();render();};
   list();render();
+  return {toggle:function(i){var k=ids.indexOf(i);if(k>=0)ids.splice(k,1);else if(ids.length<6)ids.push(i);else{toast('الحد الأقصى 6 كتب');return;}list();render();}};
 }
 function trendCard(){
   var days=[],i,rv={},pf={};
