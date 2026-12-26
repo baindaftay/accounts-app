@@ -2341,14 +2341,20 @@ function mountCard(B,ids){
     cx.fillStyle='#fff';cx.font='700 56px '+FF;cx.fillText('بين دفتي كتاب',540,62);
     cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,111);
     if(n>3){
-      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=24,cwid=(1080-g*(cols+1))/cols,chh=(1110-g*(rows-1))/rows;
+      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=26,tw=(1080-g*(cols+1))/cols,th=(1096-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
       for(var q=0;q<n;q++){
-        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,cxq=1080-(g+cwid/2+cc*(cwid+g)),top=180+rr*(chh+g),imq=ims[q];
-        if(imq){var r2=Math.min(cwid/imq.width,chh/imq.height),w2=imq.width*r2,h2=imq.height*r2,x2=cxq-w2/2,y2=top+(chh-h2)/2;
-          cx.save();cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=24;cx.shadowOffsetY=10;cx.fillStyle='#fff';cx.fillRect(x2,y2,w2,h2);cx.restore();cx.drawImage(imq,x2,y2,w2,h2);}
-        else{cx.fillStyle='#E8DFCB';cx.fillRect(cxq-cwid/2,top,cwid,chh);cx.fillStyle='#17443B';cx.font='700 30px '+FF;wrap(pq.title,cwid-30,5).forEach(function(t,j){cx.fillText(t,cxq,top+60+j*42);});}
+        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2;
+        var tx=1080-g-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
+        cx.save();cx.shadowColor='rgba(0,0,0,.14)';cx.shadowBlur=24;cx.shadowOffsetY=8;cx.fillStyle='#fff';cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.fill();cx.restore();
+        cx.save();cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.clip();
+        cx.fillStyle='#F1EADB';cx.fillRect(tx,ty,tw,th-TH);
+        if(imq){var pad=14,aw=tw-pad*2,ah=th-TH-pad*2,r2=Math.min(aw/imq.width,ah/imq.height),w2=imq.width*r2,h2=imq.height*r2;cx.drawImage(imq,tx+tw/2-w2/2,ty+pad+(ah-h2)/2,w2,h2);}
+        else{cx.fillStyle='#8A8168';cx.font='500 28px '+FF;cx.fillText('بدون صورة',tx+tw/2,ty+(th-TH)/2);}
+        cx.restore();
+        cx.fillStyle='#17443B';cx.font='700 '+TFs+'px '+FF;var tl=wrap(pq.title,tw-24,2),tlh=Math.round(TFs*1.35),t0=ty+th-TH+TH/2-(tl.length-1)*tlh/2;
+        tl.forEach(function(t,j){cx.fillText(t,tx+tw/2,t0+j*tlh);});
       }
-      cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('بين دفتي كتاب · أمة واعية',540,1322);
+      cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('للطلب: تواصل معنا على واتساب',540,1318);
       busy=false;if(again){again=false;render();}return;
     }
     for(var i=0;i<n;i++){
