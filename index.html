@@ -2341,7 +2341,7 @@ function mountCard(B,ids){
     cx.fillStyle='#fff';cx.font='700 56px '+FF;cx.fillText('بين دفتي كتاب',540,62);
     cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,111);
     if(n>3){
-      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=26,tw=(1080-g*(cols+1))/cols,th=(1096-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
+      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=26,tw=(1080-g*(cols+1))/cols,th=(1150-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
       for(var q=0;q<n;q++){
         var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2;
         var tx=1080-g-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
@@ -2354,7 +2354,6 @@ function mountCard(B,ids){
         cx.fillStyle='#17443B';cx.font='700 '+TFs+'px '+FF;var tl=wrap(pq.title,tw-24,2),tlh=Math.round(TFs*1.35),t0=ty+th-TH+TH/2-(tl.length-1)*tlh/2;
         tl.forEach(function(t,j){cx.fillText(t,tx+tw/2,t0+j*tlh);});
       }
-      cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('للطلب: تواصل معنا على واتساب',540,1318);
       busy=false;if(again){again=false;render();}return;
     }
     for(var i=0;i<n;i++){
