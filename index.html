@@ -2317,36 +2317,41 @@ function quickPhoto(){
 }
 function bookCard(id){
   var p=getProduct(id),sh=sheet('كارت للمشاركة'),B=sh.body,FF="Cairo,'Segoe UI',Tahoma,sans-serif";
-  B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
+  B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><label class="fld" style="margin-top:10px"><span>وصف قصير (اختياري، بيتحفظ للكتاب ده)</span><textarea class="in" id="bd" rows="3" placeholder="اكتب سطر أو اتنين عن الكتاب"></textarea></label><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
   var cv=$('#bc',B),cx=cv.getContext('2d');
   function loadImg(u){return new Promise(function(res){if(!u)return res(null);var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=u;});}
   function wrap(t,mw,maxL){var w=String(t).split(/\s+/),ln=[],c='';w.forEach(function(x){var tt=c?c+' '+x:x;if(cx.measureText(tt).width>mw&&c){ln.push(c);c=x;}else c=tt;});if(c)ln.push(c);if(ln.length>maxL){ln=ln.slice(0,maxL);ln[maxL-1]=ln[maxL-1].replace(/\s*\S*$/,'')+'…';}return ln;}
-  (async function(){
+  var DK='bdk.desc.'+id;
+  function getD(){try{return localStorage.getItem(DK)||'';}catch(e){return '';}}
+  var imc=null,imDone=false;
+  async function render(){
     try{await document.fonts.load('700 56px Cairo');await document.fonts.load('500 36px Cairo');}catch(e){}
-    var u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
-    if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';
-    var im=await loadImg(u);
+    if(!imDone){var u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
+      if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';
+      imc=await loadImg(u);imDone=true;}
+    var im=imc,ds=getD().trim();
+    cx.clearRect(0,0,1080,1350);
     cx.fillStyle='#FBF8F1';cx.fillRect(0,0,1080,1350);
-    cx.fillStyle='#17443B';cx.fillRect(0,0,1080,160);
+    cx.fillStyle='#17443B';cx.fillRect(0,0,1080,150);
     cx.direction='rtl';cx.textAlign='center';cx.textBaseline='middle';
-    cx.fillStyle='#fff';cx.font='700 58px '+FF;cx.fillText('بين دفتي كتاب',540,68);
-    cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,121);
-    var bx=190,by=200,bw=700,bh=640;
+    cx.fillStyle='#fff';cx.font='700 56px '+FF;cx.fillText('بين دفتي كتاب',540,62);
+    cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,111);
+    var by=180,bh=ds?700:780,bw=960;
     if(im){var r=Math.min(bw/im.width,bh/im.height),w=im.width*r,h=im.height*r,x=540-w/2,y=by+(bh-h)/2;
       cx.save();cx.shadowColor='rgba(0,0,0,.28)';cx.shadowBlur=36;cx.shadowOffsetY=14;cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.restore();cx.drawImage(im,x,y,w,h);}
-    else{cx.fillStyle='#E8DFCB';cx.fillRect(bx,by,bw,bh);cx.fillStyle='#8A8168';cx.font='500 40px '+FF;cx.fillText('بدون صورة',540,by+bh/2);}
+    else{cx.fillStyle='#E8DFCB';cx.fillRect(60,by,bw,bh);cx.fillStyle='#8A8168';cx.font='500 40px '+FF;cx.fillText('بدون صورة',540,by+bh/2);}
+    var y0=by+bh+70;
     cx.fillStyle='#17443B';cx.font='700 58px '+FF;
-    var L=wrap(p.title,940,2),y0=905;
-    L.forEach(function(t,i){cx.fillText(t,540,y0+i*76);});
-    var ay=y0+L.length*76+14;
-    if(p.author){cx.fillStyle='#6B6654';cx.font='500 38px '+FF;cx.fillText(p.author,540,ay);}
-    var inS=(p.stock||0)>0,pt=inS?(N(p.price)+' ج.م'):'نفد مؤقتاً';
-    cx.font='700 62px '+FF;var tw=Math.max(300,cx.measureText(pt).width+110);
-    cx.fillStyle=inS?'#17443B':'#8A8168';
-    cx.beginPath();if(cx.roundRect)cx.roundRect(540-tw/2,1175,tw,100,50);else cx.rect(540-tw/2,1175,tw,100);cx.fill();
-    cx.fillStyle='#fff';cx.fillText(pt,540,1226);
-    cx.fillStyle='#8A8168';cx.font='500 28px '+FF;cx.fillText('للطلب: تواصل معنا على واتساب',540,1316);
-  })();
+    var L=wrap(p.title,960,2);
+    L.forEach(function(t,i){cx.fillText(t,540,y0+i*74);});
+    var ay=y0+L.length*74+10;
+    if(p.author){cx.fillStyle='#6B6654';cx.font='500 38px '+FF;cx.fillText(p.author,540,ay);ay+=64;}
+    if(ds){cx.fillStyle='#3B3A33';cx.font='500 34px '+FF;wrap(ds,940,Math.max(1,Math.floor((1290-ay)/48))).forEach(function(t,i){cx.fillText(t,540,ay+i*48);});}
+    cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('بين دفتي كتاب · أمة واعية',540,1322);
+  }
+  render();
+  var ta=$('#bd',B);ta.value=getD();
+  ta.oninput=function(){try{localStorage.setItem(DK,ta.value);}catch(e){}render();};
   function blob(){return new Promise(function(res){cv.toBlob(res,'image/png');});}
   $('#bsv',B).onclick=async function(){var m=$('#bmg',B);try{await dlCap.save({filename:safeName(p.title)+'.png',data:await blob()});m.textContent='اتحفظت الصورة.';}catch(e){m.textContent=(e&&e.code==='declined')?'':'مقدرتش أحفظ الصورة. دوس مطوّل على الكارت واختار حفظ.';}};
   $('#bsh',B).onclick=async function(){var m=$('#bmg',B);try{var b=await blob(),f=new File([b],safeName(p.title)+'.png',{type:'image/png'});
