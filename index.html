@@ -789,7 +789,7 @@ function loadUI(){
   var o=lsGet(K_UI);if(!o)return;
   ['ordF','ordQ','stkQ','stkF','stkC','cashF','period','pm','cFrom','cTo'].forEach(function(k){if(o[k]!=null)S[k]=o[k];});
   if(o.tab)S.tab=o.tab;
-  if(Date.now()-(o.at||0)<6*3600e3){S.restoreOpen=o.open||null;S.restoreScroll=o.scroll||0;}
+  if(Date.now()-(o.at||0)<12*3600e3){S.restoreOpen=o.open||null;S.restoreScroll=o.scroll||0;}
   var dr=lsGet(K_DR);if(dr&&Date.now()-(dr.at||0)<24*3600e3)S.restoreDraft=dr;
 }
 function navInit(){
@@ -1323,6 +1323,7 @@ function render(){
     var ro=S.restoreOpen,sy=S.restoreScroll,rd=S.restoreDraft;S.restoreOpen=null;S.restoreScroll=0;S.restoreDraft=null;
     if(rd&&(rd.id===null||getOrder(rd.id)))orderForm(rd.id,rd);
     else if(ro&&ro.t==='order'&&getOrder(ro.id))openOrder(ro.id);
+    else if(ro&&ro.t==='product'&&getProduct(ro.id))openProduct(ro.id);
     if(sy)setTimeout(function(){window.scrollTo(0,sy);},60);
   }
 }
@@ -1503,7 +1504,7 @@ views.stock=function(v){
   $('#imp',v).onclick=importSheet;
   $('#rst',v).onclick=restockSheet;$('#qph',v).onclick=quickPhoto;
   list();
-  $('#cdt',v).onclick=function(){CARD.on=!CARD.on;render();};
+  $('#cdt',v).onclick=function(){CARD.on=!CARD.on;cardSave();render();};
   if(CARD.on){var cp=$('#cpanel',v);if(!CARD.api){CARD.el=document.createElement('div');CARD.api=mountCard(CARD.el,CARD.ids);}cp.appendChild(CARD.el);}
   return {fab:'كتاب جديد',fabFn:function(){productForm();}};
 };
@@ -1733,7 +1734,7 @@ function paySheet(id){
 
 /* ---------- products ---------- */
 function openProduct(id){
-  var sh=sheet('');
+  var sh=sheet('');UIO={t:'product',id:id};saveUILater();var oc0=sh.close;sh.close=function(q){UIO=null;saveUILater();oc0(q);};
   function draw(){
     var p=getProduct(id);if(!p){sh.close();return;}
     sh.setTitle(p.title);
@@ -2346,7 +2347,8 @@ function quickPhoto(){
   }
   draw();
 }
-var CARD={on:false,ids:[],el:null,api:null},CIM={};
+var CARD=(function(){var o={};try{o=JSON.parse(localStorage.getItem('bdk.card')||'{}')||{};}catch(e){}return {on:!!o.on,ids:Array.isArray(o.ids)?o.ids.slice(0,6):[],el:null,api:null};})(),CIM={};
+function cardSave(){try{localStorage.setItem('bdk.card',JSON.stringify({on:CARD.on,ids:CARD.ids}));}catch(e){}}
 function bookCard(id0){var sh=sheet('كارت للمشاركة');mountCard(sh.body,[id0]);}
 function mountCard(B,ids){
   var FF="Cairo,'Segoe UI',Tahoma,sans-serif";
@@ -2402,6 +2404,7 @@ function mountCard(B,ids){
     busy=false;if(again){again=false;render();}
   }
   function list(){
+    if(ids===CARD.ids)cardSave();
     var bl=$('#bl',B);
     if(!ids.length){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">اختار كتب من القايمة وهتظهر هنا.</div>';$('#badd',B).hidden=false;return;}
     if(ids.length>3){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">لو الكتب أكتر من 3 الكارت بيعرض الصور بس من غير وصف. الكتب: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';$$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});$('#badd',B).hidden=ids.length>=6;return;}
