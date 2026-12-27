@@ -494,7 +494,7 @@ function gate(html,cls){
   gateEl.innerHTML='<div class="sp-top"><img class="sp-tile" src="icon-192.png" alt=""></div><div class="sp-name">بين دفتي كتاب - الحسابات</div><div class="sp-bot">'+(html||LOADING)+'</div>';
   return gateEl;
 }
-function ungate(){if(gateEl){gateEl.remove();gateEl=null;}}
+function ungate(){var g=gateEl||document.getElementById('authgate');if(g)g.remove();gateEl=null;}
 var st=document.createElement('style');
 st.textContent='';
 document.head.appendChild(st);
