@@ -437,8 +437,35 @@ html:root[data-theme="navy"]{--sel:#E08E45;--sel-fg:#1C1006;--navact:rgba(224,14
 .top .icon-btn,.icon-btn{width:32px;height:32px;border-radius:10px}
 .hact{gap:5px}
 .sync{padding:3px 8px;font-size:10.5px}
+
+/* splash / login gate */
+#authgate{position:fixed;inset:0;z-index:99999;background:#F0F4F4;color:#10292C;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(64px,env(safe-area-inset-top)) 24px max(48px,env(safe-area-inset-bottom));font-family:'Cairo','Segoe UI',Tahoma,sans-serif;text-align:center}
+#authgate .sp-top{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin-top:40px}
+#authgate .sp-tile{width:136px;height:136px;border-radius:30px;box-shadow:0 14px 34px rgba(16,41,44,.18);display:block}
+#authgate .sp-name{font-size:23px;font-weight:600;color:#1E4A4F;margin-top:10px}
+#authgate .sp-sub{font-size:16px;font-weight:600;color:#B8903F;margin-top:-8px}
+#authgate .sp-bot{width:100%;max-width:340px;min-height:96px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#authgate .sp-t{font-size:15px;color:#3C5558}
+#authgate .dots{display:flex;gap:9px;direction:ltr}
+#authgate .dots i{width:16px;height:9px;border-radius:6px;background:#D5DEDF;animation:spd 1.2s infinite both}
+#authgate .dots i:nth-child(2){animation-delay:.1s}#authgate .dots i:nth-child(3){animation-delay:.2s}#authgate .dots i:nth-child(4){animation-delay:.3s}#authgate .dots i:nth-child(5){animation-delay:.4s}#authgate .dots i:nth-child(6){animation-delay:.5s}#authgate .dots i:nth-child(7){animation-delay:.6s}#authgate .dots i:nth-child(8){animation-delay:.7s}
+@keyframes spd{0%,100%{background:#D5DEDF}35%,60%{background:#1E5155}}
+#authgate button{font:inherit;font-weight:700;width:100%;padding:15px 16px;border-radius:16px;border:1px solid #C9D5D6;background:#fff;color:#10292C;cursor:pointer}
+#authgate button.pri{background:#1E5155;color:#fff;border-color:transparent}
+#authgate p{margin:0;line-height:1.7}
+#authgate .err{color:#B0261E;font-size:14px;min-height:18px}
+@media(prefers-reduced-motion:reduce){#authgate .dots i{animation:none}#authgate .dots i:nth-child(-n+5){background:#1E5155}}
+#authgate .err{background:none;padding:0}#authgate .err:empty{display:none}
+#authgate{justify-content:center!important;padding-bottom:max(120px,env(safe-area-inset-bottom))!important}#authgate .sp-top{flex:none!important;margin:0!important}#authgate .sp-bot{flex:none;min-height:0!important;margin-top:38px}
+#authgate .sp-top{position:absolute!important;top:44%;left:0;right:0;transform:translateY(-50%)}#authgate .sp-bot{position:absolute;top:calc(72% + 34px);left:50%;transform:translate(-50%,-50%);margin:0!important;width:calc(100% - 48px)}
+#authgate.lg .sp-top{top:34%}#authgate.lg .sp-tile{width:112px;height:112px;border-radius:26px}#authgate.lg .sp-bot{top:auto;bottom:max(56px,env(safe-area-inset-bottom));transform:translateX(-50%);gap:16px}#authgate .sp-t{font-size:20px;font-weight:700;color:#1E4A4F}
+#authgate .sp-top{top:48%!important}#authgate .sp-tile{width:128px;height:128px;border-radius:18px;box-shadow:none}
+#authgate .sp-name{position:absolute;left:0;right:0;top:89.7%;transform:translateY(-50%);font-size:23px;font-weight:400;color:#1b1b1b;margin:0}
+#authgate .sp-bot{top:76%!important}
+#authgate.lg .sp-name{display:none}#authgate.lg .sp-top{top:34%!important}#authgate.lg .sp-tile{width:112px;height:112px;border-radius:26px;box-shadow:0 14px 34px rgba(16,41,44,.18)}#authgate.lg .sp-bot{top:auto!important}
 </style>
 
+<div id="authgate"><div class="sp-top"><img class="sp-tile" src="icon-192.png" alt=""></div><div class="sp-name">بين دفتي كتاب - الحسابات</div><div class="sp-bot"><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
 <div id="app" dir="rtl" lang="ar">
   <header class="top"><div class="wrap" id="hdr"></div></header>
   <nav class="tabs" id="tabs" aria-label="التنقل"></nav>
@@ -459,14 +486,17 @@ var CFG={apiKey:"AIzaSyBiWbmPTc1LkwORVDEVDyQ6Qu9jnQ-bhqQ",authDomain:"bain-dafta
 var OWNER='mohamed5733570@gmail.com';
 var ls={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 var gateEl=null;
-function gate(html){
+var LOADING='<div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+function gate(html,cls){
+  if(!gateEl)gateEl=document.getElementById('authgate');
   if(!gateEl){gateEl=document.createElement('div');gateEl.id='authgate';document.body.appendChild(gateEl);}
-  gateEl.innerHTML='<div class="ag-box"><div class="ag-logo">بين دفتي كتاب</div><div class="ag-sub">أمة واعية</div>'+html+'</div>';
+  gateEl.className=cls||'';
+  gateEl.innerHTML='<div class="sp-top"><img class="sp-tile" src="icon-192.png" alt=""></div><div class="sp-name">بين دفتي كتاب - الحسابات</div><div class="sp-bot">'+(html||LOADING)+'</div>';
   return gateEl;
 }
 function ungate(){if(gateEl){gateEl.remove();gateEl=null;}}
 var st=document.createElement('style');
-st.textContent='#authgate{position:fixed;inset:0;z-index:99999;background:var(--bg,#F0F4F4);color:var(--fg,#10292C);display:flex;align-items:center;justify-content:center;padding:24px;font-family:var(--font,system-ui,sans-serif);text-align:center}#authgate .ag-box{max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}#authgate .ag-logo{font-family:var(--display,inherit);font-size:34px;color:var(--brand,#1E5155)}#authgate .ag-sub{color:var(--orange-text,#A24F00);margin-top:-10px}#authgate p{margin:0;line-height:1.7}#authgate button{font:inherit;font-weight:600;padding:14px 16px;border-radius:12px;border:1px solid var(--line,#ccd);background:var(--surface,#fff);color:var(--fg,#10292C);cursor:pointer}#authgate button.pri{background:var(--accent,#1E5155);color:var(--accent-fg,#fff);border-color:transparent}#authgate .err{color:var(--bad,#B0261E);font-size:14px}';
+st.textContent='';
 document.head.appendChild(st);
 
 function noop(){}
@@ -479,14 +509,13 @@ var auth=firebase.auth(),fs=firebase.firestore();
 try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true});}catch(e){}
 
 function loginScreen(msg){
-  var g=gate('<p>سجّل الدخول بحساب جوجل عشان تفتح الحسابات.</p><button class="pri" id="ag-go">الدخول بحساب جوجل</button><div class="err" id="ag-err">'+(msg||'')+'</div>');
+  var g=gate('<div class="sp-t">أهلاً بيك</div><button class="pri" id="ag-go">الدخول بحساب جوجل</button><div class="err" id="ag-err">'+(msg||'')+'</div>','lg');
   g.querySelector('#ag-go').onclick=function(){
-    var b=this,e=g.querySelector('#ag-err');b.disabled=true;e.textContent='';
     var pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    g.className='';g.querySelector('.sp-bot').innerHTML=LOADING;
     auth.signInWithPopup(pr).catch(function(er){
       var c=er&&er.code||'';
-      b.disabled=false;
-      e.textContent=c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':(c==='auth/popup-blocked'?'المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.':(c==='auth/network-request-failed'?'مفيش إنترنت. جرّب تاني.':'مقدرتش أسجّل الدخول ('+c+'). جرّب تاني.'));
+      loginScreen(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':(c==='auth/popup-blocked'?'المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.':(c==='auth/network-request-failed'?'مفيش إنترنت. جرّب تاني.':'مقدرتش أسجّل الدخول ('+c+'). جرّب تاني.')));
     });
   };
 }
@@ -2323,6 +2352,8 @@ function mountCard(B,ids){
   var FF="Cairo,'Segoe UI',Tahoma,sans-serif";
   B.innerHTML='<canvas id="bc" width="1080" height="1350" style="width:100%;height:auto;border-radius:12px;display:block;background:#FBF8F1"></canvas><div id="bl"></div><button class="btn block" id="badd" style="margin-top:8px">+ إضافة كتب للكارت (لحد 6)</button><div class="btnrow" style="margin-top:10px"><button class="btn primary" id="bsv">حفظ الصورة</button><button class="btn" id="bsh">مشاركة</button><button class="btn" id="bclr">مسح الكل</button></div><div class="muted" id="bmg" style="font-size:13px;margin-top:6px"></div>';
   var cv=$('#bc',B),cx=cv.getContext('2d');
+  function DK(i){return 'bdk.desc.'+i;}
+  function getD(i){try{return localStorage.getItem(DK(i))||'';}catch(e){return '';}}
   function loadImg(u){return new Promise(function(res){if(!u)return res(null);var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=u;});}
   async function imgOf(i){if(CIM[i])return CIM[i];var p=getProduct(i),u='';try{if(p.img&&window.__ph)u=await window.__ph.full(p.img);}catch(e){}
     if(!u&&window.__ph)u=window.__ph.url(p.th||p.img)||'';var im=await loadImg(u);if(im)CIM[i]=im;return im;}
@@ -2333,17 +2364,16 @@ function mountCard(B,ids){
     try{await document.fonts.load('700 56px Cairo');await document.fonts.load('500 30px Cairo');}catch(e){}
     var n=ids.length,gap=30,cw=n===1?960:(1080-gap*(n+1))/n,TF=[58,40,32][n-1]||32,AF=[38,28,24][n-1]||24,DF=[34,26,22][n-1]||22;
     var ims=[];for(var k=0;k<n;k++)ims.push(await imgOf(ids[k]));
-    var H=n<=3?760:1350;if(cv.height!==H)cv.height=H;
-    cx.clearRect(0,0,1080,H);cx.fillStyle='#FBF8F1';cx.fillRect(0,0,1080,H);
+    cx.clearRect(0,0,1080,1350);cx.fillStyle='#FBF8F1';cx.fillRect(0,0,1080,1350);
     cx.fillStyle='#17443B';cx.fillRect(0,0,1080,150);
     cx.direction='rtl';cx.textAlign='center';cx.textBaseline='middle';
     cx.fillStyle='#fff';cx.font='700 56px '+FF;cx.fillText('بين دفتي كتاب',540,62);
     cx.fillStyle='#D9B66B';cx.font='500 30px '+FF;cx.fillText('أمة واعية',540,111);
-    if(n){
-      var cols=n<=3?n:(n===4?2:3),rows=Math.ceil(n/cols),g=26,tw=n<=3?(1080-g*4)/3:(1080-g*(cols+1))/cols,th=n<=3?562:(1150-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
+    if(n>3){
+      var cols=n===4?2:3,rows=Math.ceil(n/cols),g=26,tw=(1080-g*(cols+1))/cols,th=(1150-g*(rows-1))/rows,TH=n===4?110:96,TFs=n===4?30:25;
       for(var q=0;q<n;q++){
-        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2,side=(1080-cols*tw-(cols-1)*g)/2;
-        var tx=1080-side-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
+        var pq=getProduct(ids[q]);if(!pq)continue;var rr=Math.floor(q/cols),cc=q%cols,inRow=Math.min(cols,n-rr*cols),off=(cols-inRow)*(tw+g)/2;
+        var tx=1080-g-tw-cc*(tw+g)-off,ty=172+rr*(th+g),imq=ims[q];
         cx.save();cx.shadowColor='rgba(0,0,0,.14)';cx.shadowBlur=24;cx.shadowOffsetY=8;cx.fillStyle='#fff';cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.fill();cx.restore();
         cx.save();cx.beginPath();if(cx.roundRect)cx.roundRect(tx,ty,tw,th,22);else cx.rect(tx,ty,tw,th);cx.clip();
         cx.fillStyle='#F1EADB';cx.fillRect(tx,ty,tw,th-TH);
@@ -2355,12 +2385,28 @@ function mountCard(B,ids){
       }
       busy=false;if(again){again=false;render();}return;
     }
+    for(var i=0;i<n;i++){
+      var p=getProduct(ids[i]);if(!p)continue;
+      var ds=getD(ids[i]).trim(),cxm=n===1?540:1080-(gap+cw/2+i*(cw+gap)),by=180,bh=n===1?(ds?700:780):(n===2?720:600),im=ims[i];
+      if(im){var r=Math.min(cw/im.width,bh/im.height),w=im.width*r,h=im.height*r,x=cxm-w/2,y=by+(bh-h)/2;
+        cx.save();cx.shadowColor='rgba(0,0,0,.28)';cx.shadowBlur=30;cx.shadowOffsetY=12;cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.restore();cx.drawImage(im,x,y,w,h);}
+      else{cx.fillStyle='#E8DFCB';cx.fillRect(cxm-cw/2,by,cw,bh);cx.fillStyle='#8A8168';cx.font='500 32px '+FF;cx.fillText('بدون صورة',cxm,by+bh/2);}
+      var y0=by+bh+(n===1?70:48),lh=Math.round(TF*1.3);
+      cx.fillStyle='#17443B';cx.font='700 '+TF+'px '+FF;
+      var L=wrap(p.title,cw-12,n===1?2:3);L.forEach(function(t,j){cx.fillText(t,cxm,y0+j*lh);});
+      var ay=y0+L.length*lh+(n===1?0:6);
+      if(p.author){cx.fillStyle='#6B6654';cx.font='500 '+AF+'px '+FF;var al=wrap(p.author,cw-12,2),alh=Math.round(AF*1.35);al.forEach(function(t,j){cx.fillText(t,cxm,ay+j*alh);});ay+=al.length*alh+Math.round(AF*0.5);}
+      if(ds){var dl=Math.round(DF*1.4);cx.fillStyle='#3B3A33';cx.font='500 '+DF+'px '+FF;wrap(ds,cw-16,Math.max(1,Math.floor((1285-ay)/dl))).forEach(function(t,j){cx.fillText(t,cxm,ay+j*dl);});}
+    }
+    cx.fillStyle='#8A8168';cx.font='500 26px '+FF;cx.fillText('بين دفتي كتاب · أمة واعية',540,1322);
     busy=false;if(again){again=false;render();}
   }
   function list(){
     var bl=$('#bl',B);
     if(!ids.length){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">اختار كتب من القايمة وهتظهر هنا.</div>';$('#badd',B).hidden=false;return;}
-    bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">دوس على اسم الكتاب لو عايز تشيله من الكارت: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';
+    if(ids.length>3){bl.innerHTML='<div class="muted" style="font-size:13px;margin-top:8px">لو الكتب أكتر من 3 الكارت بيعرض الصور بس من غير وصف. الكتب: '+ids.map(function(i,k){var p=getProduct(i);return '<button class="btn sm" data-rm="'+k+'" style="margin:2px">× '+E(p?p.title.slice(0,22):'')+'</button>';}).join('')+'</div>';$$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});$('#badd',B).hidden=ids.length>=6;return;}
+    bl.innerHTML=ids.map(function(i,k){var p=getProduct(i);return '<label class="fld" style="margin-top:10px"><span>وصف «'+E(p?p.title:'')+'» (اختياري، بيتحفظ للكتاب)</span><textarea class="in" data-d="'+k+'" rows="2" placeholder="سطر أو اتنين عن الكتاب"></textarea></label>'+(ids.length>1?'<button class="btn sm" data-rm="'+k+'">شيل الكتاب ده من الكارت</button>':'');}).join('');
+    $$('[data-d]',bl).forEach(function(t){var k=+t.dataset.d;t.value=getD(ids[k]);t.oninput=function(){try{localStorage.setItem(DK(ids[k]),t.value);}catch(e){}render();};});
     $$('[data-rm]',bl).forEach(function(b){b.onclick=function(){ids.splice(+b.dataset.rm,1);list();render();};});
     $('#badd',B).hidden=ids.length>=6;
   }
