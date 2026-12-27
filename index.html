@@ -818,8 +818,8 @@ var LIVE=[];
 function items(o){return o.items||[];}
 function orderSub(o){return sum(items(o),function(i){return i.qty*i.price;});}
 function nsp(s){return norm(s).replace(/[\s\-]+/g,'');}
-function orderTotal(o){return orderSub(o)-(o.discount||0)+(o.shipCharged||0);}
-function shipOf(o){return o.source==='local'?(o.shipCharged||0):((o.shipCost>0)?o.shipCost:(o.shipCharged||0));}
+function orderTotal(o){return orderSub(o)-(o.discount||0)+(o.shipBy==='cust'?0:(o.shipCharged||0));}
+function shipOf(o){if(o.shipBy==='cust')return 0;return o.source==='local'?(o.shipCharged||0):((o.shipCost>0)?o.shipCost:(o.shipCharged||0));}
 function pubOut(o){return (o.source==='pub'&&o.status!=='cancelled')?orderCogs(o)+shipOf(o):0;}
 function orderPaid(o){return PAID[o.id]||0;}
 function itemCost(i){
@@ -1591,7 +1591,7 @@ function customerMsg(o){
   var L=['أهلاً '+o.customer+'،','تم تسجيل طلبك من مكتبة بين دفتي كتاب:',''];
   items(o).forEach(function(i){L.push('• '+i.title+(i.qty>1?' × '+i.qty:'')+' = '+N(i.qty*i.price)+' ج');});
   if(o.discount)L.push('الخصم: '+N(o.discount)+' ج');
-  if(o.shipCharged)L.push('الشحن: '+N(o.shipCharged)+' ج');
+  if(o.shipCharged)L.push(o.shipBy==='cust'?'الشحن: '+N(o.shipCharged)+' ج (بتدفعه للمندوب عند الاستلام، مش داخل في الإجمالي)':'الشحن: '+N(o.shipCharged)+' ج');
   L.push('','الإجمالي: '+N(t)+' ج');
   if(paid>0)L.push('المدفوع مقدماً: '+N(paid)+' ج');
   L.push('المطلوب عند الاستلام: '+N(due)+' ج');
@@ -1601,7 +1601,7 @@ function customerMsg(o){
 }
 function shipInfo(o){
   var due=Math.max(0,orderTotal(o)-orderPaid(o));
-  var L=['الاسم: '+o.customer,'التليفون: '+(o.phone||''),'العنوان: '+(o.address||''),'المطلوب تحصيله: '+N(due)+' ج','المحتوى: '+items(o).map(function(i){return i.title+(i.qty>1?' × '+i.qty:'');}).join('، ')];
+  var L=['الاسم: '+o.customer,'التليفون: '+(o.phone||''),'العنوان: '+(o.address||''),'المطلوب تحصيله: '+N(due)+' ج'+(o.shipBy==='cust'&&o.shipCharged?' + شحن '+N(o.shipCharged)+' ج على العميل':''),'المحتوى: '+items(o).map(function(i){return i.title+(i.qty>1?' × '+i.qty:'');}).join('، ')];
   if(o.note)L.push('ملاحظات: '+o.note);
   return L.join('\n');
 }
@@ -1642,7 +1642,7 @@ function openOrder(id){
       (o.note?'<div class="muted">ملاحظة: '+E(o.note)+'</div>':'')+'</div>'+
       '<div class="card">'+items(o).map(function(i){var bp=i.pid?getProduct(i.pid):null;return '<div class="line-row"><span style="display:flex;align-items:center;gap:8px">'+(bp&&bp.img?thumb(bp,'md'):'')+'<span>'+E(i.title)+' <span class="muted">× '+i.qty+'</span></span></span><span>'+M(i.qty*i.price)+'</span></div>';}).join('')+
       (o.discount?'<div class="line-row"><span>خصم</span><span class="neg">−'+M(o.discount)+'</span></div>':'')+
-      (o.shipCharged?'<div class="line-row"><span>شحن على العميل</span><span>'+M(o.shipCharged)+'</span></div>':'')+
+      (o.shipCharged?(o.shipBy==='cust'?'<div class="line-row"><span>شحن (العميل بيدفعه للمندوب)</span><span class="muted">'+M(o.shipCharged)+'</span></div>':'<div class="line-row"><span>شحن على العميل</span><span>'+M(o.shipCharged)+'</span></div>'):'')+
       '<div class="line-row tot"><span>الإجمالي</span><span>'+M(t)+'</span></div>'+
       '<div class="line-row"><span>المدفوع</span><span class="pos">'+M(paid)+'</span></div>'+
       (act?'<div class="line-row tot"><span>'+(due>0.009?'المتبقي عند الاستلام':(due<-0.009?'زيادة مدفوعة':'مسدّد بالكامل'))+'</span><span class="'+(due>0.009?'':'pos')+'">'+M(Math.abs(due))+'</span></div>':'')+'</div>';
@@ -1998,6 +1998,7 @@ function orderForm(id,rd){
     '<div class="fld"><span>الأوردر هيتشحن من</span><div class="seg" id="src"><button type="button" data-s="local" aria-pressed="'+(F.source==='local')+'">مخزون المكتبة</button><button type="button" data-s="pub" aria-pressed="'+(F.source==='pub')+'">الدار</button></div></div>'+
     '<div id="items" class="form"></div><button type="button" class="btn" id="addl">'+ico('plus',18)+' كتاب تاني</button>'+
     '<div class="grid2">'+fld('خصم',money('fd',F.discount))+fld('شحن على العميل',money('fs',F.shipCharged))+'</div><div class="grid2">'+fld('الوزن (كجم) · أول كيلو في السعر',inp('fw',F.weight||'','inputmode="decimal" autocomplete="off"'))+'<div id="mgrid" style="display:contents"></div></div>'+
+    '<div class="fld" id="sbw" hidden><span>مصاريف الشحن (طلب من الدار)</span><div class="seg" id="sby"><button type="button" data-b="us">ندفعها للدار مع الأوردر</button><button type="button" data-b="cust">العميل يدفعها عند الاستلام</button></div></div>'+
     '<div class="note" id="pbh" hidden></div>'+
     '<div class="grid2">'+fld('شركة الشحن',courierSel('fco',F.courier))+fld('رقم التتبع',inp('ftr',F.tracking||'','autocomplete="off"'))+'</div>'+
     (ex?'':'<div class="grid2">'+fld('مقدم / عربون',money('fa1',''))+methodFld('fam','cash','المقدم عن طريق')+'</div>')+
@@ -2035,11 +2036,13 @@ function orderForm(id,rd){
     });
   }
   function totals(){
-    var o={items:F.items,discount:num($('#fd',B).value),shipCharged:num($('#fs',B).value)};
+    var sbw=$('#sbw',B);if(sbw){sbw.hidden=F.source!=='pub';$$('#sby button',B).forEach(function(b){b.setAttribute('aria-pressed',String((F.shipBy||'us')===b.dataset.b));});}
+    var o={items:F.items,discount:num($('#fd',B).value),shipCharged:num($('#fs',B).value),shipBy:F.source==='pub'?(F.shipBy||'us'):'us'};
     var t=orderTotal(o),adv=ex?orderPaid(ex):num(($('#fa1',B)||{}).value);
-    var pb=$('#pbh',B);if(pb){if(F.source==='pub'&&S.admin){var sv=F.shipCost>0?F.shipCost:num(($('#fs',B)||{}).value);var bk=sum(F.items,function(it){return (it.qty||0)*(it.cost||0);});pb.hidden=false;pb.innerHTML='هتتخصم من الخزنة للدار أول ما تسجل: <b class="num">'+N(bk+sv)+'</b> ج (كتب '+N(bk)+' + شحن '+N(sv)+'). وهتتحسب كمبلغ مستني يتحصل من العميل.';}else pb.hidden=true;}
+    var pb=$('#pbh',B);if(pb){if(F.source==='pub'&&S.admin){var sv=F.shipBy==='cust'?0:(F.shipCost>0?F.shipCost:num(($('#fs',B)||{}).value));var bk=sum(F.items,function(it){return (it.qty||0)*(it.cost||0);});pb.hidden=false;pb.innerHTML='هتتخصم من الخزنة للدار أول ما تسجل: <b class="num">'+N(bk+sv)+'</b> ج ('+(F.shipBy==='cust'?'كتب بس، والشحن بيدفعه العميل عند الاستلام':'كتب '+N(bk)+' + شحن '+N(sv))+'). وهتتحسب كمبلغ مستني يتحصل من العميل.';}else pb.hidden=true;}
     $('#sum',B).innerHTML='<div class="line-row"><span>إجمالي الأوردر</span><b>'+M(t)+'</b></div><div class="line-row"><span>المدفوع</span><span>'+M(adv)+'</span></div><div class="line-row tot"><span>المتبقي عند الاستلام</span><span>'+M(Math.max(0,t-adv))+'</span></div>';
   }
+  $$('#sby button',B).forEach(function(b){b.onclick=function(){F.shipBy=b.dataset.b;totals();};});
   var ib=$('#items',B);
   function pickBook(i){
     var ps=sheet('اختار كتاب');
@@ -2139,7 +2142,7 @@ function orderForm(id,rd){
     var customer=$('#fc',B).value.trim();if(!customer)return bad('اكتب اسم العميل.');
     var its=F.items.filter(function(it){return (it.title||'').trim()&&it.qty>0;}).map(function(it){return {pid:it.pid||'',title:it.title.trim(),qty:it.qty,price:it.price||0,cost:it.cost||0};});
     if(!its.length)return bad('اختار كتاب واحد على الأقل واكتب الكمية.');
-    var base={customer:customer,phone:$('#fp',B).value.trim(),address:$('#fa',B).value.trim(),source:F.source,items:its,discount:num($('#fd',B).value),shipCharged:num($('#fs',B).value),weight:num($('#fw',B).value)||0,shipCost:F.shipCost||0,shipMethod:F.shipMethod||'cash',pubMethod:F.pubMethod||F.shipMethod||'cash',courier:$('#fco',B).value.trim(),tracking:$('#ftr',B).value.trim(),note:$('#fn',B).value.trim()};
+    var base={customer:customer,phone:$('#fp',B).value.trim(),address:$('#fa',B).value.trim(),source:F.source,items:its,discount:num($('#fd',B).value),shipCharged:num($('#fs',B).value),weight:num($('#fw',B).value)||0,shipBy:F.source==='pub'?(F.shipBy||'us'):'us',shipCost:F.shipCost||0,shipMethod:F.shipMethod||'cash',pubMethod:F.pubMethod||F.shipMethod||'cash',courier:$('#fco',B).value.trim(),tracking:$('#ftr',B).value.trim(),note:$('#fn',B).value.trim()};
     if(ex){
       W.update('orders/'+id,base);logA('تعديل أوردر #'+ex.no+' · '+base.customer);
       sh.close();toast('اتحفظ التعديل');
@@ -2282,6 +2285,7 @@ function shipMsg(o){
   if(o.courier)L.push('شركة الشحن: '+o.courier);
   if(o.tracking)L.push('رقم الشحنة: '+o.tracking);
   if(tk&&o.tracking)L.push('تتبّع الشحنة: '+tk);
+  if(o.shipBy==='cust'&&o.shipCharged)L.push('+ مصاريف الشحن '+N(o.shipCharged)+' ج للمندوب');
   L.push('المطلوب عند الاستلام: '+N(due)+' ج','','شكراً لثقتك. أمة واعية');
   return L.join('\n');
 }
