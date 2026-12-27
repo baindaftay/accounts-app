@@ -819,7 +819,7 @@ function items(o){return o.items||[];}
 function orderSub(o){return sum(items(o),function(i){return i.qty*i.price;});}
 function nsp(s){return norm(s).replace(/[\s\-]+/g,'');}
 function orderTotal(o){return orderSub(o)-(o.discount||0)+(o.shipCharged||0);}
-function shipOf(o){return (o.shipCost>0)?o.shipCost:(o.shipCharged||0);}
+function shipOf(o){return o.source==='local'?(o.shipCharged||0):((o.shipCost>0)?o.shipCost:(o.shipCharged||0));}
 function pubOut(o){return (o.source==='pub'&&o.status!=='cancelled')?orderCogs(o)+shipOf(o):0;}
 function orderPaid(o){return PAID[o.id]||0;}
 function itemCost(i){
@@ -2098,7 +2098,7 @@ function orderForm(id,rd){
     fs.addEventListener('input',function(e){if(e.isTrusted||e.fromMsg)touched=true;});
     function upd(){
       var kg=num(fw.value),r=shipFor(fa.value,kg);
-      var co=$('#fco',B),fx=$('#fx',B);if(r&&co&&fx&&co.value==='وصلها'&&F.source==='local'&&!fxT){fx.value=r.price;fx.dispatchEvent(new Event('input'));}
+      var co=$('#fco',B),fx=$('#fx',B);
       if(!r){sh.hidden=true;return;}
       sh.hidden=false;
       if(!touched){fs.value=r.price;fs.dispatchEvent(new Event('input'));sh.innerHTML='شحن <b>'+E(r.gov)+'</b>: اتحط <b>'+N(r.price)+'</b> ج على العميل'+(kg>1?' (وزن '+kg+' كجم)':'')+(kg>3?'. الوزن فوق 3 كيلو، راجع السعر.':'. تقدر تعدّله.');}
