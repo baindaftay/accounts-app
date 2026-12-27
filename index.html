@@ -1842,28 +1842,30 @@ function importSheet(){
     '<label class="btn" style="margin-bottom:8px">اختيار ملف نصي (txt)<input type="file" accept=".txt,text/plain" id="itf" hidden></label><textarea class="in" id="it" rows="9" placeholder="اسم الكتاب&#9;120&#9;70&#9;10&#9;اسم المؤلف"></textarea>'+
     '<div class="muted" id="ih" style="font-size:13px"></div><div class="err" id="ie" hidden></div><button class="btn primary block" id="go">استيراد</button></div>';
   function parse(){
-    var rows=[],skip=0,dup=0,have={},ups=[],miss=0,byk={};Object.keys(S.products).forEach(function(k){byk[norm(S.products[k].title)]=k;});
+    var rows=[],skip=0,dup=0,have={},ups=[],dels=[],miss=0,byk={};Object.keys(S.products).forEach(function(k){byk[norm(S.products[k].title)]=k;});
     Object.keys(S.products).forEach(function(k){have[norm(S.products[k].title)]=1;});
     $('#it',B).value.split(/\r?\n/).forEach(function(ln){
-      if(!ln.trim())return;if(ln.charAt(0)==='~'){var u=ln.slice(1).split(';').map(function(x){return x.trim();}),uid0=byk[norm(u[0])];if(uid0)ups.push({id:uid0,price:num(u[1]),cost:num(u[2]),author:u[3]||''});else miss++;return;}
+      if(!ln.trim())return;if(ln.charAt(0)==='-'){var dn=ln.slice(1).trim(),did=dn.charAt(0)==='#'?dn.slice(1):byk[norm(dn)];if(did&&S.products[did])dels.push(did);else miss++;return;}if(ln.charAt(0)==='~'){var u=ln.slice(1).split(';').map(function(x){return x.trim();}),uid0=u[0].charAt(0)==='#'?u[0].slice(1):byk[norm(u[0])];if(uid0&&S.products[uid0]){var d0={};if(u[1])d0.price=num(u[1]);if(u[2])d0.cost=num(u[2]);if(u[3])d0.author=u[3];if(u[4])d0.title=u[4];ups.push({id:uid0,d:d0});}else miss++;return;}
       var c=(ln.indexOf('\t')>=0?ln.split('\t'):ln.split(/[,;؛]/)).map(function(x){return x.trim();});
       var t=c[0];
       if(!t||c.length<2||!/[0-9٠-٩]/.test(c[1])){skip++;return;}
       var k=norm(t);if(have[k]){dup++;return;}have[k]=1;
       rows.push({title:t,price:num(c[1]),cost:S.admin?num(c[2]):0,base:num(c[3]),author:c[4]||''});
     });
-    return {rows:rows,skip:skip,dup:dup,ups:ups,miss:miss};
+    return {rows:rows,skip:skip,dup:dup,ups:ups,dels:dels,miss:miss};
   }
-  function hint(){var r=parse();$('#ih',B).textContent=$('#it',B).value.trim()?((r.ups.length||r.miss?'هيتعدل '+r.ups.length+' كتاب موجود'+(r.miss?' ('+r.miss+' مش لاقيهم)':'')+'، و':'')+'هيتضاف '+r.rows.length+' كتاب'+(r.dup?'، و'+r.dup+' موجودين قبل كده وهيتخطوا':'')+(r.skip?'، و'+r.skip+' سطر مش مفهوم وهيتخطى':'')+'.'):'';}
+  function hint(){var r=parse();$('#ih',B).textContent=$('#it',B).value.trim()?((r.ups.length||r.miss||r.dels.length?'هيتعدل '+r.ups.length+' كتاب'+(r.dels.length?'، وهيتمسح '+r.dels.length+' مكرر':'')+(r.miss?' ('+r.miss+' مش لاقيهم)':'')+'، و':'')+'هيتضاف '+r.rows.length+' كتاب'+(r.dup?'، و'+r.dup+' موجودين قبل كده وهيتخطوا':'')+(r.skip?'، و'+r.skip+' سطر مش مفهوم وهيتخطى':'')+'.'):'';}
   $('#it',B).oninput=hint;
   $('#itf',B).onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){$('#it',B).value=String(rd.result||'');hint();};rd.readAsText(f,'utf-8');};
   $('#go',B).onclick=function(){
     var r=parse(),e=$('#ie',B);e.hidden=true;
-    if(!r.rows.length&&!r.ups.length){e.hidden=false;e.textContent='مفيش كتب صالحة للاستيراد. اتأكد من ترتيب الأعمدة.';return;}
+    if(!r.rows.length&&!r.ups.length&&!r.dels.length){e.hidden=false;e.textContent='مفيش كتب صالحة للاستيراد. اتأكد من ترتيب الأعمدة.';return;}
     if(r.rows.length>300){e.hidden=false;e.textContent='الحد الأقصى 300 كتاب في المرة. قسّم الجدول على مرتين.';return;}
-    r.ups.forEach(function(u){var d={price:u.price,author:u.author};if(S.admin)d.cost=u.cost;W.update('products/'+u.id,d);});
+    var used={};orderList().forEach(function(o){items(o).forEach(function(i){if(i.pid)used[i.pid]=1;});});var dn0=0;
+    r.dels.forEach(function(id){var p=S.products[id];if(p&&!(p.stock>0)&&!used[id]){W.del('products/'+id);dn0++;}});
+    r.ups.forEach(function(u){var d=u.d;if(!S.admin)delete d.cost;W.update('products/'+u.id,d);});
     r.rows.forEach(function(row,i){W.set('products/'+uid()+i,Object.assign({createdAt:today(),min:3,pubCost:0},row));});
-    sh.close();toast((r.ups.length?'اتعدل '+r.ups.length+' و':'')+'اتضاف '+r.rows.length+' كتاب');
+    sh.close();toast((r.ups.length?'اتعدل '+r.ups.length+' و':'')+(dn0?'اتمسح '+dn0+' و':'')+'اتضاف '+r.rows.length+' كتاب');
   };
 }
 
